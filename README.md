@@ -2,6 +2,8 @@
 
 **English** | [한국어](README_kr.md)
 
+Updated: `2026-12-01 19:17:17 KST`
+
 > **This is a template repository.** To use it for your own research, choose **Use this template** to create your own repository. You get the harness files and folder structure with a single initial commit, without the author's development history. [About repository templates](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
 
 ## Set up your copy of the harness
@@ -78,7 +80,8 @@ Here, automatic maintenance means **the agent updates records as it performs the
 | When to use it | What to ask | What you get |
 | --- | --- | --- |
 | **You have a rough idea of what to build.** | `/interview-me I need a way to track experiments. Help me figure out what it should do.` | The agent asks one question at a time. You leave with a short statement of whose problem you're solving, what success looks like, and what's out of scope. |
-| **The agent seems to contradict itself or overlook a recent decision.** | `/dreaming I thought we changed methods last time, but you keep mentioning the old one. Check the coding task's memory.` | The agent checks memory against recorded decisions and research materials, corrects errors it can verify, and flags conflicts the evidence cannot resolve. |
+| **Saved memory seems inconsistent with decisions or actual results.** | `/dreaming MEMO says v2 is complete, but I think we only ran v1. Check the coding task's memory.` | The agent checks memory against recorded decisions and research materials, corrects errors it can verify, and flags conflicts the evidence cannot resolve. |
+| **You want to keep a long chat going, but suspect instructions or context have been missed.** | `/reload I'll keep using this chat. Reread the instructions and task context, and check your understanding.` | The agent rereads the source files, preserves recent user decisions, and reports additions, corrections, and unresolved points without editing files. |
 | **A design discussion needs a quick feasibility check.** | “Ask the coding task whether we could implement this idea in the existing codebase.” | The coding agent inspects the code and brings its findings back to the discussion, where you can compare alternatives. |
 | **You're picking up unfinished work in a new chat.** | “Let's resume writing. Which experiment results made it into the draft, and what edits are still open?” | The agent reads the task memory and draft so you can pick up where you left off. |
 
@@ -90,7 +93,7 @@ An **ultimate goal** is the larger outcome that multiple tasks work together to 
 
 A **task** is an ongoing unit of work with its own role, goals, and memory across requests and chats. Each `tasks/{task-name}/` folder is a **task root**, and the top-level folder containing them all is the **harness root**. An individual step within a task, such as editing a file or running an experiment, is an **action**.
 
-The following is **an example after setting up three tasks and their skills**. The harness includes four meta skills. You create tasks and additional skills with the helper as needed.
+The following is **an example after setting up three tasks and their skills**. The harness includes five meta skills. You create tasks and additional skills with the helper as needed.
 
 - **[Included]**: Files provided with the harness.
 - **[Managed]**: Files and folders that the agent creates and maintains under the agreed setup and instructions. Task instructions and skills follow your creation or change requests; memory and structure records are updated as work progresses.
@@ -106,6 +109,7 @@ harness/                                     ← harness root
 │   └── skills/                              Shared location for all skills
 │       ├── harness-helper/SKILL.md           [Included] (Meta skill) Usage help, setup, and changes
 │       ├── dreaming/SKILL.md                 [Included] (Meta skill) Memory review and reconciliation
+│       ├── reload/SKILL.md                   [Included] (Meta skill) Reread instructions and context in this chat
 │       ├── interview-me/SKILL.md             [Included] (Meta skill) Clarify intent through an interview
 │       ├── switch-agent-platform/SKILL.md    [Included] (Meta skill) Agent platform conversion
 │       ├── task-ideation/SKILL.md            [Managed] (Task transition skill) Enter ideation
@@ -278,6 +282,33 @@ For example, MEMO may say “v2 experiments complete” while the logs and resul
 
 **The inspection can cover a broad set of materials, but by default only MEMORY, MEMO, and STRUCTURE are modified.** Problems found in other files are reported as follow-up work. The agent does not change code, data, papers, or research conditions merely to make the records agree. If you ask for findings only and no edits, it leaves the record files unchanged too.
 
+### 4.4. Reload: reread instructions and context in the same chat
+
+**Use reload when you want to continue a long chat, after repeated context compaction, or when you suspect the agent has missed instructions or task context.** It keeps the current chat and main task. Its default scope is this chat and its main task; it does not expand to all tasks.
+
+```text
+/reload
+```
+
+You can also state why you need it:
+
+```text
+/reload I'll keep using this chat. Reread the instructions and task context, and check your understanding.
+```
+
+The agent directly rereads the full harness and current task instructions, the task transition and currently applied skill instructions, and the task's full `STRUCTURE.md` and `MEMO.md`. It also reads all of the long-term and short-term memory sections in `MEMORY.md`, plus relevant action history. It preserves the latest user decisions in the chat, compares its current understanding with these sources, and reports what it has added or corrected and what remains unverified.
+
+**Reload is read-only: it creates or edits no files.** It refreshes the agent's understanding in the current chat. If the source records themselves need reconciliation, it suggests `dreaming`, which checks memory against actual materials and normally updates MEMORY, MEMO, and STRUCTURE. Reload cannot guarantee complete recovery of every past conversation or prevent future context loss.
+
+If `/reload` is not available, ask the agent to read the skill directly:
+
+```text
+Read and apply .agents/skills/reload/SKILL.md at the harness root.
+I'll keep using this chat. Reread the instructions and task context, and check your understanding.
+```
+
+In the Claude setup, use `.claude/skills/reload/SKILL.md` instead.
+
 ## 5. Management tools to use when needed
 
 You can use these **meta skills** while staying in your current task role.
@@ -286,6 +317,7 @@ You can use these **meta skills** while staying in your current task role.
 | --- | --- | --- |
 | `/harness-helper` | Questions about usage and the current setup; initialization; creating or changing tasks, folders, and skills | Explain the difference between MEMORY and MEMO. / Suggest how to split the writing task. |
 | `/dreaming` | Review missing, conflicting, or outdated memory and context across tasks | `/dreaming` or `/dreaming Check only the coding task.` |
+| `/reload` | Reread instructions and task context in the current chat without editing files | `/reload` or `/reload I'll keep using this chat. Reread the instructions and task context, and check your understanding.` |
 | `/interview-me` | Clarify the goal, success criteria, and scope one question at a time, then confirm the statement of intent | `/interview-me Help me decide what readers should take away from this paper.` |
 | `/switch-agent-platform` | Switch between AGENTS and Claude setups | Switch the harness to the Claude setup. |
 
